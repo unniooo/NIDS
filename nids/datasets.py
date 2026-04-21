@@ -11,79 +11,32 @@ program. If not, see <https://creativecommons.org/licenses/by-nc-sa/4.0/>.
 
 import numpy as np
 import pandas as pd
-
+import os
 
 dataset_name_dict = {
     "nb15": "NB15",
 }
 
-def load_dataset(name: str, percent10: bool=True) -> [np.ndarray, np.ndarray, np.ndarray]:
+def load_dataset(name: str, load_llm_csv: bool = False):
     if name == "nb15":
-        return load_nb15(percent10)
+        return load_nb15(load_llm_csv)
     else:
         raise NotImplementedError
 
+def load_nb15(load_llm_csv=False):
+    # 此处路径需与文件导出时的保存位置保持一致
+    # 若文件保存在项目根目录，请使用 "./"，若保存在 data 目录请修改为 "data/"
+    base_dir = "./"
 
-def load_nb15(percent10=True):
-    
-    if percent10:
-        filename = "data/nb15/nb15_random10.csv"
-    else:
-        filename = "data/nb15/nb15.csv"
+    # 直接加载预处理好的 1% 子集特征矩阵
+    X_train = np.load(os.path.join(base_dir, "X_train.npy"))
+    X_test = np.load(os.path.join(base_dir, "X_test.npy"))
+    y_train = np.load(os.path.join(base_dir, "y_train.npy"))
+    y_test = np.load(os.path.join(base_dir, "y_test.npy"))
 
-    train_size = 0.3
-
-    df: pd.DataFrame = pd.read_csv(filename)
-
-    df = df.rename(columns={
-        "srcip": "src_ip",
-        "dstip": "dst_ip",
-        "sport": "src_port",
-        "dsport": "dst_port",
-        "proto": "protocol", 
-        "Stime": "timestamp",
-        "Label": "label",
-        "attack_cat": "type",
-    })
-
-    # sort by timestamp
-    df.sort_values(by="timestamp", inplace=True)
-
-    num_columns = [ 
-        #'src_port', 
-        'dst_port', 'dur', 'sbytes', 'dbytes', 'sttl', 'dttl', 'sloss',
-        'dloss', 'Sload', 'Dload', 'Spkts', 'Dpkts', 'swin', 'dwin', 'stcpb',
-        'dtcpb', 'smeansz', 'dmeansz', 'trans_depth', 'res_bdy_len', 'Sjit',
-        'Djit', 'Sintpkt', 'Dintpkt', 'tcprtt', 'synack',
-        'ackdat', 'is_sm_ips_ports', 'ct_state_ttl', 'ct_flw_http_mthd',
-        'is_ftp_login', 'ct_ftp_cmd', 'ct_srv_src', 'ct_srv_dst', 'ct_dst_ltm',
-        'ct_src_ ltm', 'ct_src_dport_ltm', 'ct_dst_sport_ltm', 'ct_dst_src_ltm',
-    ]
-
-    X = df[num_columns]
-    y = df["label"].astype(int)
-    
-
-    for col in X.columns:
-        X.loc[:, col] = pd.to_numeric(X[col], errors='coerce').astype(float)
-
-    train_len = int(train_size * len(df))
-
-    X_train = X.iloc[:train_len]
-    y_train = y.iloc[:train_len]
-
-    X_test = X.iloc[train_len:]
-    y_test = y.iloc[train_len:]
-
-    X_train = X_train.reset_index(drop=True)
-    y_train = y_train.reset_index(drop=True)
-    X_test = X_test.reset_index(drop=True)
-    y_test = y_test.reset_index(drop=True)
-
-    X_train = X_train.astype(float).to_numpy()
-    X_test = X_test.astype(float).to_numpy()
-    y_train = y_train.to_numpy()
-    y_test = y_test.to_numpy()
+    # 根据需求决定是否返回供大语言模型使用的特征表
+    if load_llm_csv:
+        df_llm_test = pd.read_csv(os.path.join(base_dir, "df_llm_test.csv"))
+        return X_train, X_test, y_train, y_test, df_llm_test
 
     return X_train, X_test, y_train, y_test
-
