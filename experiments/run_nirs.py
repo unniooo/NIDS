@@ -31,6 +31,7 @@ from nirs.datasets import load_dataset
 from nirs import WindowNIRS, HeuristicNIRS, SiliconFlowNIRS
 from nids.utils import apply_quantile_threshold
 
+
 from nirs.parse_args import get_args, get_resfile_name
 
 
